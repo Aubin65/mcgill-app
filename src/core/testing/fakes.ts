@@ -1,4 +1,4 @@
-import type { BeepKind, Cancel, Clock, KeyValueStore, Signals } from '../ports.ts'
+import { RemoteError, type BeepKind, type Cancel, type Clock, type KeyValueStore, type RemoteFile, type RemoteStore, type Signals } from '../ports.ts'
 
 /** Stockage local en mémoire. */
 export class MemoryStore implements KeyValueStore {
@@ -72,5 +72,38 @@ export class RecordingSignals implements Signals {
 
   vibrate(pattern: number[]): void {
     this.recorded.push({ at: this.clock.now(), kind: 'vibrate', pattern })
+  }
+}
+
+/** Dépôt distant simulé : un fichier versionné, avec réseau coupable et modifications « d'ailleurs ». */
+export class FakeRemote implements RemoteStore {
+  file: RemoteFile | null = null
+  offline = false
+  rejectToken = false
+  writes = 0
+  private nextVersion = 1
+
+  private check() {
+    if (this.offline) throw new RemoteError('network', 'Hors ligne')
+    if (this.rejectToken) throw new RemoteError('auth', 'Jeton refusé')
+  }
+
+  async read(): Promise<RemoteFile | null> {
+    this.check()
+    return this.file ? { ...this.file } : null
+  }
+
+  async write(text: string, baseVersion: string | null): Promise<string> {
+    this.check()
+    if ((this.file?.version ?? null) !== baseVersion) throw new RemoteError('conflict', 'Version changée')
+    const version = `v${this.nextVersion++}`
+    this.file = { text, version }
+    this.writes++
+    return version
+  }
+
+  /** Une modification faite par un autre appareil (ou à la main sur GitHub). */
+  changeElsewhere(text: string) {
+    this.file = { text, version: `v${this.nextVersion++}` }
   }
 }
