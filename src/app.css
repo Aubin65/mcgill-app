@@ -1,0 +1,83 @@
+main {
+  max-width: 32rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+
+header {
+  margin-bottom: 1.5rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.75rem;
+}
+
+.subtitle {
+  margin: 0.25rem 0 0;
+  color: #94a3b8;
+}
+
+.card {
+  background: #1e293b;
+  border-radius: 1rem;
+  padding: 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.card h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.15rem;
+}
+
+button.primary {
+  display: block;
+  width: 100%;
+  margin: 1rem 0 0.5rem;
+  padding: 1rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: #22c55e;
+  color: #052e16;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+button.primary:active {
+  background: #16a34a;
+}
+
+.status {
+  margin: 0.25rem 0;
+  font-weight: 600;
+  text-align: center;
+}
+
+.hint {
+  margin: 0.75rem 0 0;
+  font-size: 0.9rem;
+  color: #94a3b8;
+}
+
+.checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.checks li {
+  padding: 0.35rem 0;
+}
+
+.checks li.ok span[aria-hidden] {
+  color: #22c55e;
+}
+
+.checks li.ko span[aria-hidden] {
+  color: #f87171;
+}
+
+.detail {
+  color: #94a3b8;
+  font-size: 0.9rem;
+}
