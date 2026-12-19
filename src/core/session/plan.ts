@@ -22,6 +22,8 @@ export const SIDE_NAMES: Record<Side, string> = { left: 'gauche', right: 'droit'
 export interface ExerciseVolume {
   exercise: ExerciseId
   reps: number
+  /** Nom de la variante, annoncé au début de l'exercice. */
+  variant?: string
 }
 
 /** Par blocs : toutes les répétitions à gauche, puis à droite. En alternance : G, D, G, D… */
@@ -82,8 +84,8 @@ export const LEG_SWITCH_ANNOUNCEMENT = 'Change de jambe.'
 export const WARMUP_ANNOUNCEMENT =
   'Échauffement : Cat-camel. 5 à 8 cycles lents, dos rond puis dos creux, sans forcer.'
 
-function exerciseAnnouncement(exercise: ExerciseId, side: Side | null, reps: number): string {
-  const name = EXERCISE_NAMES[exercise]
+function exerciseAnnouncement(exercise: ExerciseId, side: Side | null, reps: number, variant?: string): string {
+  const name = variant ? `${EXERCISE_NAMES[exercise]}, ${variant}` : EXERCISE_NAMES[exercise]
   return side
     ? `${name}, côté ${SIDE_NAMES[side]}. ${reps} répétitions par côté.`
     : `${name}. ${reps} répétitions.`
@@ -99,7 +101,7 @@ export function legSwitchAfter(reps: number): number | null {
 }
 
 /** En alternance : G1, D1, G2, D2…, chaque changement de côté étant une transition. */
-function alternatingSides(settings: SessionSettings, exercise: ExerciseId, reps: number): Step[] {
+function alternatingSides(settings: SessionSettings, exercise: ExerciseId, reps: number, variant?: string): Step[] {
   const steps: Step[] = []
   for (let rep = 1; rep <= reps; rep++) {
     for (const side of ['left', 'right'] as const) {
@@ -109,7 +111,7 @@ function alternatingSides(settings: SessionSettings, exercise: ExerciseId, reps:
           ? {
               kind: 'transition',
               durationMs: settings.exerciseTransitionMs,
-              announce: exerciseAnnouncement(exercise, side, reps),
+              announce: exerciseAnnouncement(exercise, side, reps, variant),
               upcoming: position,
             }
           : {
@@ -135,9 +137,9 @@ export function buildSessionPlan(settings: SessionSettings): Step[] {
   if (settings.warmup) {
     steps.push({ kind: 'warmup', durationMs: settings.warmupMs, announce: WARMUP_ANNOUNCEMENT })
   }
-  for (const { exercise, reps } of settings.exercises) {
+  for (const { exercise, reps, variant } of settings.exercises) {
     if (HAS_SIDES[exercise] && settings.sideMode === 'alternate') {
-      steps.push(...alternatingSides(settings, exercise, reps))
+      steps.push(...alternatingSides(settings, exercise, reps, variant))
       continue
     }
     const sides: (Side | null)[] = HAS_SIDES[exercise] ? ['left', 'right'] : [null]
@@ -150,7 +152,7 @@ export function buildSessionPlan(settings: SessionSettings): Step[] {
               ? {
                   kind: 'transition',
                   durationMs: settings.exerciseTransitionMs,
-                  announce: exerciseAnnouncement(exercise, side, reps),
+                  announce: exerciseAnnouncement(exercise, side, reps, variant),
                   upcoming: position,
                 }
               : {
