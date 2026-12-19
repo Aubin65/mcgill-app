@@ -12,6 +12,12 @@ export interface Clock {
   schedule(delayMs: number, callback: () => void): Cancel
 }
 
+/** Stockage local de l'appareil (clé → texte). */
+export interface KeyValueStore {
+  get(key: string): string | null
+  set(key: string, value: string): void
+}
+
 /** Les bips distincts émis pendant une séance. */
 export type BeepKind = 'countdown' | 'start' | 'end'
 

@@ -192,6 +192,112 @@ main.session {
   font-weight: 800;
 }
 
+.session .mute {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 1rem);
+  right: 1rem;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid #334155;
+  border-radius: 999px;
+  background: #0f172a;
+  color: #e2e8f0;
+  font-size: 0.9rem;
+}
+
+.session .mute.on {
+  background: #f59e0b;
+  border-color: #f59e0b;
+  color: #1c1917;
+  font-weight: 700;
+}
+
+.session.phase-warmup .phase {
+  color: #38bdf8;
+}
+
+header.with-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+button.link {
+  padding: 0.5rem 0;
+  border: 0;
+  background: none;
+  color: #38bdf8;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+header.with-back .link {
+  margin-bottom: 0.5rem;
+}
+
+.toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid #334155;
+}
+
+.toggle input {
+  width: 1.4rem;
+  height: 1.4rem;
+  accent-color: #22c55e;
+}
+
+.choice {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice legend {
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+}
+
+.choice label {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.35rem 0;
+}
+
+.choice input {
+  accent-color: #22c55e;
+}
+
+.stepper {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 1rem;
+}
+
+.stepper div {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.stepper button {
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid #334155;
+  border-radius: 999px;
+  background: transparent;
+  color: #e2e8f0;
+  font-size: 1.25rem;
+}
+
+.stepper button:disabled {
+  opacity: 0.4;
+}
+
 .session.paused .countdown,
 .session.paused .phase {
   color: #94a3b8;

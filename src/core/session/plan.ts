@@ -24,20 +24,34 @@ export interface ExerciseVolume {
   reps: number
 }
 
+/** Par blocs : toutes les répétitions à gauche, puis à droite. En alternance : G, D, G, D… */
+export type SideMode = 'blocks' | 'alternate'
+
 export interface SessionSettings {
   holdMs: number
   restMs: number
   sideTransitionMs: number
   exerciseTransitionMs: number
+  sideMode: SideMode
+  /** Échauffement Cat-camel en début de séance. */
+  warmup: boolean
+  warmupMs: number
   /** Exercices dans l'ordre de la séance. */
   exercises: ExerciseVolume[]
 }
 
+/**
+ * Réglages de plan par défaut, sans échauffement. Les préférences de l'appareil
+ * (échauffement activé par défaut, côtés, durée de maintien) s'appliquent par-dessus.
+ */
 export const DEFAULT_SESSION_SETTINGS: SessionSettings = {
   holdMs: 10_000,
   restMs: 5_000,
   sideTransitionMs: 5_000,
   exerciseTransitionMs: 10_000,
+  sideMode: 'blocks',
+  warmup: false,
+  warmupMs: 30_000,
   exercises: [
     { exercise: 'curl-up', reps: 8 },
     { exercise: 'side-plank', reps: 8 },
@@ -55,6 +69,8 @@ export interface Position {
 }
 
 export type Step =
+  /** Échauffement Cat-camel, sans chrono strict. */
+  | { kind: 'warmup'; durationMs: number; announce: string }
   /** Mise en place avant un nouvel exercice ou un nouveau côté. */
   | { kind: 'transition'; durationMs: number; announce: string; upcoming: Position }
   /** Maintien d'une répétition. */
@@ -63,6 +79,8 @@ export type Step =
   | { kind: 'rest'; durationMs: number; announce: string | null; upcoming: Position }
 
 export const LEG_SWITCH_ANNOUNCEMENT = 'Change de jambe.'
+export const WARMUP_ANNOUNCEMENT =
+  'Échauffement : Cat-camel. 5 à 8 cycles lents, dos rond puis dos creux, sans forcer.'
 
 function exerciseAnnouncement(exercise: ExerciseId, side: Side | null, reps: number): string {
   const name = EXERCISE_NAMES[exercise]
@@ -80,13 +98,48 @@ export function legSwitchAfter(reps: number): number | null {
   return reps >= 2 ? Math.floor(reps / 2) : null
 }
 
+/** En alternance : G1, D1, G2, D2…, chaque changement de côté étant une transition. */
+function alternatingSides(settings: SessionSettings, exercise: ExerciseId, reps: number): Step[] {
+  const steps: Step[] = []
+  for (let rep = 1; rep <= reps; rep++) {
+    for (const side of ['left', 'right'] as const) {
+      const position: Position = { exercise, side, rep, totalReps: reps }
+      steps.push(
+        rep === 1 && side === 'left'
+          ? {
+              kind: 'transition',
+              durationMs: settings.exerciseTransitionMs,
+              announce: exerciseAnnouncement(exercise, side, reps),
+              upcoming: position,
+            }
+          : {
+              kind: 'transition',
+              durationMs: settings.sideTransitionMs,
+              announce: sideAnnouncement(side),
+              upcoming: position,
+            },
+      )
+      steps.push({ kind: 'hold', durationMs: settings.holdMs, position })
+    }
+  }
+  return steps
+}
+
 /**
- * Construit la suite des étapes : pour chaque exercice et chaque côté (par blocs),
- * une transition, puis les maintiens séparés par des repos.
+ * Construit la suite des étapes : l'échauffement éventuel, puis pour chaque exercice
+ * et chaque côté, une transition et les maintiens séparés par des repos (par blocs),
+ * ou des transitions à chaque changement de côté (en alternance).
  */
 export function buildSessionPlan(settings: SessionSettings): Step[] {
   const steps: Step[] = []
+  if (settings.warmup) {
+    steps.push({ kind: 'warmup', durationMs: settings.warmupMs, announce: WARMUP_ANNOUNCEMENT })
+  }
   for (const { exercise, reps } of settings.exercises) {
+    if (HAS_SIDES[exercise] && settings.sideMode === 'alternate') {
+      steps.push(...alternatingSides(settings, exercise, reps))
+      continue
+    }
     const sides: (Side | null)[] = HAS_SIDES[exercise] ? ['left', 'right'] : [null]
     sides.forEach((side, sideIndex) => {
       for (let rep = 1; rep <= reps; rep++) {

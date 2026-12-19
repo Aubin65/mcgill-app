@@ -1,4 +1,17 @@
-import type { BeepKind, Cancel, Clock, Signals } from '../ports.ts'
+import type { BeepKind, Cancel, Clock, KeyValueStore, Signals } from '../ports.ts'
+
+/** Stockage local en mémoire. */
+export class MemoryStore implements KeyValueStore {
+  readonly data = new Map<string, string>()
+
+  get(key: string): string | null {
+    return this.data.get(key) ?? null
+  }
+
+  set(key: string, value: string): void {
+    this.data.set(key, value)
+  }
+}
 
 /** Horloge contrôlable : le temps n'avance que par `advance`. */
 export class FakeClock implements Clock {
