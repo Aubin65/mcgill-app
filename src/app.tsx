@@ -22,6 +22,9 @@ import { LevelsScreen } from './ui/LevelsScreen.tsx'
 import { SessionScreen } from './ui/SessionScreen.tsx'
 import { SettingsScreen } from './ui/SettingsScreen.tsx'
 import { SignalTestCard } from './ui/SignalTestCard.tsx'
+import { acceptProposal, progress, type Proposal } from './core/progression.ts'
+import { ProposalsCard } from './ui/ProposalsCard.tsx'
+import { ProgressLine } from './ui/ProgressLine.tsx'
 import './app.css'
 
 type Screen = 'home' | 'session' | 'settings' | 'levels' | 'history'
@@ -67,6 +70,14 @@ export function App() {
       saveHistory(localStore, next)
       return next
     })
+  }
+
+  // Propositions et progression, réévaluées à chaque changement de l'historique.
+  const progressByExercise = useMemo(() => progress(history, new Date()), [history])
+  const pendingProposals = progressByExercise.flatMap((p) => (p.proposal ? [p.proposal] : []))
+
+  function accept(proposal: Proposal) {
+    updateHistory((h) => acceptProposal(h, proposal, new Date()))
   }
 
   function saveLevels(next: Levels) {
@@ -136,6 +147,8 @@ export function App() {
         </button>
       </header>
 
+      <ProposalsCard proposals={pendingProposals} onAccept={accept} />
+
       <section class="card">
         <h2>Séance du jour</h2>
         <ul class="plan">
@@ -152,6 +165,7 @@ export function App() {
                 <span class="level">
                   Niveau {levels[exercise]} · {levelOf(exercise, levels[exercise]).variant.name}
                 </span>
+                <ProgressLine progress={progressByExercise.find((p) => p.exercise === exercise)} />
               </span>
               <span class="detail">
                 {reps} × {settings.holdMs / 1000} s{HAS_SIDES[exercise] ? ' par côté' : ''}
