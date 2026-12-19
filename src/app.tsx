@@ -12,7 +12,7 @@ import { SettingsScreen } from './ui/SettingsScreen.tsx'
 import { SignalTestCard } from './ui/SignalTestCard.tsx'
 import './app.css'
 
-type Screen = 'home' | 'session' | 'settings' | 'levels'| 'session' | 'settings'
+type Screen = 'home' | 'session' | 'settings' | 'levels'
 
 export function App() {
   const signals = useMemo(() => createWebSignals(), [])
