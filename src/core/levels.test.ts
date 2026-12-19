@@ -30,9 +30,9 @@ describe('échelles de niveaux', () => {
   it('les niveaux de départ proposés donnent 8 répétitions aux variantes actuelles', () => {
     expect(SUGGESTED_START_LEVELS).toEqual({ 'curl-up': 2, 'side-plank': 2, 'bird-dog': 5 })
     expect(sessionExercises(SUGGESTED_START_LEVELS)).toEqual([
-      { exercise: 'curl-up', reps: 8, variant: 'coudes au sol' },
-      { exercise: 'side-plank', reps: 8, variant: 'sur les genoux' },
-      { exercise: 'bird-dog', reps: 8, variant: 'poing serré, pied fléchi' },
+      { exercise: 'curl-up', reps: 8, variant: 'coudes au sol', variantId: 'coudes-au-sol' },
+      { exercise: 'side-plank', reps: 8, variant: 'sur les genoux', variantId: 'genoux' },
+      { exercise: 'bird-dog', reps: 8, variant: 'poing serré, pied fléchi', variantId: 'poing-serre' },
     ])
   })
 

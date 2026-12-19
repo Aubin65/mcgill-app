@@ -9,6 +9,7 @@ import { createSignalMixer } from '../core/signalMixer.ts'
 import { completedExercises, type Feeling } from '../core/history.ts'
 import type { ExerciseId } from '../core/session/plan.ts'
 import { FeelingsPanel } from './FeelingsPanel.tsx'
+import { VariantIllustration } from './VariantIllustration.tsx'
 
 const PHASE_LABELS: Record<Phase, string> = {
   warmup: 'Échauffement',
@@ -91,6 +92,12 @@ export function SessionScreen({ settings, preferences, signals, wakeLock, onEnde
     if (ended && sessionId === null) setSessionId(onEnded(view))
   }, [ended, sessionId, onEnded, view])
 
+  /** La variante de l'exercice en cours, pour la petite illustration. */
+  const currentVariant = (position: { exercise: ExerciseId }) => {
+    const volume = settings.exercises.find((e) => e.exercise === position.exercise)
+    return volume?.variantId ? volume : null
+  }
+
   const rate = (exercise: ExerciseId, feeling: Feeling) => {
     if (sessionId) onRate(sessionId, exercise, feeling)
   }
@@ -165,6 +172,13 @@ export function SessionScreen({ settings, preferences, signals, wakeLock, onEnde
         <>
           <p class="phase">{paused ? 'En pause' : phase ? PHASE_LABELS[phase] : ''}</p>
           <h1 class="exercise">{describe(position)}</h1>
+          {currentVariant(position) ? (
+            <VariantIllustration
+              variantId={currentVariant(position)!.variantId!}
+              label={currentVariant(position)!.variant ?? ''}
+              small
+            />
+          ) : null}
           <p class="countdown" aria-live="off">
             {seconds}
           </p>

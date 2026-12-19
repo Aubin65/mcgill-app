@@ -12,6 +12,7 @@ import {
   rateExercise,
   recordSession,
   saveHistory,
+  setVideoLink,
   type Feeling,
   type History,
 } from './core/history.ts'
@@ -25,9 +26,10 @@ import { SignalTestCard } from './ui/SignalTestCard.tsx'
 import { acceptProposal, progress, type Proposal } from './core/progression.ts'
 import { ProposalsCard } from './ui/ProposalsCard.tsx'
 import { ProgressLine } from './ui/ProgressLine.tsx'
+import { ExerciseSheet } from './ui/ExerciseSheet.tsx'
 import './app.css'
 
-type Screen = 'home' | 'session' | 'settings' | 'levels' | 'history'
+type Screen = 'home' | 'session' | 'settings' | 'levels' | 'history' | ExerciseId
 
 /** Niveaux enregistrés par la toute première version, avant l'historique. */
 function legacyLevels(): Levels | null {
@@ -110,6 +112,18 @@ export function App() {
     return <HistoryScreen history={history} onBack={() => setScreen('home')} />
   }
 
+  if (screen === 'curl-up' || screen === 'side-plank' || screen === 'bird-dog') {
+    return (
+      <ExerciseSheet
+        exercise={screen}
+        level={levels[screen]}
+        videoLinks={history.videoLinks}
+        onVideoLink={(variantId, link) => updateHistory((h) => setVideoLink(h, variantId, link))}
+        onBack={() => setScreen('home')}
+      />
+    )
+  }
+
   if (screen === 'session') {
     const sessionLevels = levels
     return (
@@ -161,7 +175,9 @@ export function App() {
           {settings.exercises.map(({ exercise, reps }) => (
             <li key={exercise}>
               <span>
-                {EXERCISE_NAMES[exercise]}
+                <button class="link exercise-link" onClick={() => setScreen(exercise)}>
+                  {EXERCISE_NAMES[exercise]} ›
+                </button>
                 <span class="level">
                   Niveau {levels[exercise]} · {levelOf(exercise, levels[exercise]).variant.name}
                 </span>

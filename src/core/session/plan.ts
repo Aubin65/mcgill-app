@@ -24,6 +24,8 @@ export interface ExerciseVolume {
   reps: number
   /** Nom de la variante, annoncé au début de l'exercice. */
   variant?: string
+  /** Identifiant de la variante dans le catalogue (illustration, consignes). */
+  variantId?: string
 }
 
 /** Par blocs : toutes les répétitions à gauche, puis à droite. En alternance : G, D, G, D… */

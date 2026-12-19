@@ -511,3 +511,84 @@ button.feeling.chosen.feeling-dur { background: #f97316; border-color: #f97316; 
   flex: 1;
   margin: 0;
 }
+
+.illustration {
+  display: block;
+  width: 100%;
+  max-width: 22rem;
+  height: auto;
+  margin: 0.5rem auto;
+}
+
+.illustration.small {
+  max-width: 11rem;
+  margin: 0 auto;
+  opacity: 0.85;
+}
+
+button.exercise-link {
+  padding: 0;
+  color: inherit;
+  font-weight: 600;
+}
+
+.variant.current {
+  border: 1px solid #22c55e;
+}
+
+.variant-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.variant-head h2 {
+  margin: 0;
+}
+
+.cues {
+  margin: 0.25rem 0 0.75rem;
+  padding-left: 1.2rem;
+  line-height: 1.45;
+}
+
+.video-link {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.video-link a {
+  color: #38bdf8;
+  font-weight: 600;
+}
+
+.video-form input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.7rem;
+  border: 1px solid #334155;
+  border-radius: 0.6rem;
+  background: #0f172a;
+  color: #e2e8f0;
+  font-size: 1rem;
+}
+
+.video-form .error {
+  margin: 0.4rem 0 0;
+  color: #f97316;
+  font-size: 0.85rem;
+}
+
+.video-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.video-actions button {
+  flex: 1;
+  margin: 0;
+}
