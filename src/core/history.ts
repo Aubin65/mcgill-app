@@ -181,3 +181,26 @@ export function loadHistory(store: KeyValueStore): History {
 export function saveHistory(store: KeyValueStore, history: History): void {
   store.set(STORAGE_KEY, serializeHistory(history))
 }
+
+// --- Liens vidéo ---
+
+/** Un lien vidéo valide : une adresse http(s). Renvoie l'adresse nettoyée, ou null. */
+export function normalizeVideoLink(text: string): string | null {
+  const trimmed = text.trim()
+  if (!trimmed) return null
+  try {
+    const url = new URL(trimmed)
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : null
+  } catch {
+    return null
+  }
+}
+
+/** Ajoute, modifie (lien valide) ou supprime (null ou texte vide) le lien vidéo d'une variante. */
+export function setVideoLink(history: History, variantId: string, link: string | null): History {
+  const videoLinks = { ...history.videoLinks }
+  const normalized = link === null ? null : normalizeVideoLink(link)
+  if (normalized) videoLinks[variantId] = normalized
+  else delete videoLinks[variantId]
+  return { ...history, videoLinks }
+}

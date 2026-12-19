@@ -6,26 +6,101 @@ export interface Variant {
   id: string
   /** Nom court, annoncé à la voix et affiché. */
   name: string
+  /** 2 ou 3 consignes clés. */
+  cues: string[]
 }
 
 export const EXERCISE_ORDER: ExerciseId[] = ['curl-up', 'side-plank', 'bird-dog']
 
 export const VARIANTS: Record<ExerciseId, Variant[]> = {
   'curl-up': [
-    { id: 'coudes-au-sol', name: 'coudes au sol' },
-    { id: 'coudes-leves', name: 'coudes levés' },
-    { id: 'respiration-profonde', name: 'avec respiration profonde' },
+    {
+      id: 'coudes-au-sol',
+      name: 'coudes au sol',
+      cues: [
+        'Une jambe pliée, l’autre tendue ; les mains sous le creux du dos pour garder sa courbure.',
+        'Décolle à peine la tête et les épaules, d’un bloc, sans plier le cou.',
+        'Le bas du dos ne s’écrase pas sur les mains.',
+      ],
+    },
+    {
+      id: 'coudes-leves',
+      name: 'coudes levés',
+      cues: [
+        'Même position, mais décolle les coudes du sol pendant le maintien.',
+        'Garde le regard vers le plafond, menton neutre.',
+      ],
+    },
+    {
+      id: 'respiration-profonde',
+      name: 'avec respiration profonde',
+      cues: [
+        'Coudes levés, respire profondément pendant tout le maintien.',
+        'Le ventre reste gainé pendant l’inspiration : seule la cage thoracique bouge.',
+      ],
+    },
   ],
   'side-plank': [
-    { id: 'genoux', name: 'sur les genoux' },
-    { id: 'pieds-decales', name: "pieds l'un devant l'autre" },
-    { id: 'pieds-empiles', name: 'pieds empilés' },
-    { id: 'rotation', name: 'avec rotation' },
+    {
+      id: 'genoux',
+      name: 'sur les genoux',
+      cues: [
+        'Sur l’avant-bras, coude sous l’épaule, genoux pliés.',
+        'Monte le bassin pour aligner genoux, hanches et épaules.',
+        'Le bassin ne part ni en arrière ni vers le sol.',
+      ],
+    },
+    {
+      id: 'pieds-decales',
+      name: "pieds l'un devant l'autre",
+      cues: [
+        'Jambes tendues, le pied du dessus posé devant l’autre.',
+        'Corps droit des chevilles aux épaules.',
+      ],
+    },
+    {
+      id: 'pieds-empiles',
+      name: 'pieds empilés',
+      cues: [
+        'Pieds posés l’un sur l’autre : la base est plus étroite.',
+        'Main libre sur l’épaule opposée, le corps reste d’un bloc.',
+      ],
+    },
+    {
+      id: 'rotation',
+      name: 'avec rotation',
+      cues: [
+        'Passe d’un côté à l’autre en roulant par la planche, sans poser le bassin.',
+        'Épaules et bassin tournent ensemble, comme une seule pièce.',
+      ],
+    },
   ],
   'bird-dog': [
-    { id: 'bras-jambe-tendus', name: 'bras et jambe tendus' },
-    { id: 'poing-serre', name: 'poing serré, pied fléchi' },
-    { id: 'petits-carres', name: 'petits carrés' },
+    {
+      id: 'bras-jambe-tendus',
+      name: 'bras et jambe tendus',
+      cues: [
+        'À quatre pattes, tends le bras et la jambe opposés à l’horizontale.',
+        'Dos neutre, ni creusé ni arrondi ; le bassin ne bascule pas.',
+        'La jambe ne monte pas plus haut que la hanche.',
+      ],
+    },
+    {
+      id: 'poing-serre',
+      name: 'poing serré, pied fléchi',
+      cues: [
+        'Pendant le maintien, serre le poing et ramène les orteils vers toi.',
+        'Tout le membre se contracte, le tronc reste immobile.',
+      ],
+    },
+    {
+      id: 'petits-carres',
+      name: 'petits carrés',
+      cues: [
+        'Pendant le maintien, dessine de petits carrés avec la main et le pied.',
+        'Les mouvements restent petits : le dos ne bouge pas.',
+      ],
+    },
   ],
 }
 
@@ -66,6 +141,6 @@ export const SUGGESTED_START_LEVELS: Levels = { 'curl-up': 2, 'side-plank': 2, '
 export function sessionExercises(levels: Levels): ExerciseVolume[] {
   return EXERCISE_ORDER.map((exercise) => {
     const level = levelOf(exercise, levels[exercise])
-    return { exercise, reps: level.reps, variant: level.variant.name }
+    return { exercise, reps: level.reps, variant: level.variant.name, variantId: level.variant.id }
   })
 }
