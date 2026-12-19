@@ -383,3 +383,32 @@ button.danger {
   color: #94a3b8;
   font-size: 0.9rem;
 }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.level-select select {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid #334155;
+  border-radius: 0.75rem;
+  background: #0f172a;
+  color: #e2e8f0;
+  font-size: 1rem;
+}
+
+button.primary:disabled {
+  opacity: 0.5;
+}
+
+.plan .level {
+  display: block;
+  color: #94a3b8;
+  font-size: 0.85rem;
+}
