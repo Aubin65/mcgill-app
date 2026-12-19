@@ -6,6 +6,9 @@ import {
   completedExercises,
   currentLevels,
   emptyHistory,
+  exportHistory,
+  importHistory,
+  setVideoLink,
   levelSeries,
   loadHistory,
   parseHistory,
@@ -206,5 +209,42 @@ describe('courbe de niveau', () => {
 
   it('vide avant le choix de départ', () => {
     expect(levelSeries(emptyHistory(), 'curl-up', day(1))).toEqual([])
+  })
+})
+
+describe('export et import', () => {
+  function fullHistory(): History {
+    let history = recordSession(started(), { id: 'a', startedAt: day(2), levels: LEVELS, view: runSession(LEVELS) })
+    history = rateExercise(history, 'a', 'curl-up', 'facile')
+    history = recordSession(history, { id: 'b', startedAt: day(3), levels: LEVELS, view: runSession(LEVELS, s(160)) })
+    history = changeLevels(history, { ...LEVELS, 'bird-dog': 6 }, day(4), 'manual')
+    return setVideoLink(history, 'genoux', 'https://example.com/v')
+  }
+
+  it('exporter puis importer restitue un historique identique', () => {
+    const history = fullHistory()
+    expect(importHistory(exportHistory(history))).toEqual({ ok: true, history })
+  })
+
+  it('le fichier ne contient ni préférences de l’appareil ni jeton', () => {
+    const text = exportHistory(fullHistory())
+    expect(Object.keys(JSON.parse(text))).toEqual(['schemaVersion', 'startLevels', 'sessions', 'levelChanges', 'videoLinks'])
+    expect(text).not.toMatch(/beeps|voice|vibrations|sideMode|holdSeconds|token|jeton/)
+  })
+
+  it('refuse un fichier invalide avec un message clair', () => {
+    const results = [
+      importHistory('{ pas du json'),
+      importHistory('[1, 2, 3]'),
+      importHistory(JSON.stringify({ schemaVersion: 2, sessions: [], levelChanges: [] })),
+      importHistory(JSON.stringify({ schemaVersion: 1, sessions: [{ id: 3 }], levelChanges: [], startLevels: null })),
+    ]
+    expect(results.map((r) => r.ok)).toEqual([false, false, false, false])
+    expect(results.map((r) => (r.ok ? '' : r.error))).toEqual([
+      'Ce fichier n’est pas un fichier JSON lisible.',
+      'Ce fichier n’est pas un historique McGill Big Three.',
+      'Version d’historique inconnue (2) : seule la version 1 est prise en charge.',
+      'Cet historique est incomplet ou abîmé : rien n’a été importé.',
+    ])
   })
 })

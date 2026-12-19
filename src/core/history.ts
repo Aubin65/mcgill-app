@@ -232,3 +232,65 @@ export function levelSeries(history: History, exercise: ExerciseId, now: Date): 
   if (now.toISOString() > last.at) points.push({ at: now.toISOString(), level: last.level, origin: null })
   return points
 }
+
+// --- Export et import ---
+
+/** Le fichier d'export : exactement l'historique synchronisé (ni préférences de l'appareil, ni jeton). */
+export function exportHistory(history: History): string {
+  return serializeHistory(history)
+}
+
+export type ImportResult = { ok: true; history: History } | { ok: false; error: string }
+
+/** Lit un fichier d'export ; refuse, avec un message clair, un fichier invalide ou d'une autre version. */
+export function importHistory(text: string): ImportResult {
+  let value: unknown
+  try {
+    value = JSON.parse(text)
+  } catch {
+    return { ok: false, error: 'Ce fichier n’est pas un fichier JSON lisible.' }
+  }
+  if (typeof value !== 'object' || value === null || !('schemaVersion' in value)) {
+    return { ok: false, error: 'Ce fichier n’est pas un historique McGill Big Three.' }
+  }
+  const version = (value as { schemaVersion: unknown }).schemaVersion
+  if (version !== SCHEMA_VERSION) {
+    return { ok: false, error: `Version d’historique inconnue (${String(version)}) : seule la version ${SCHEMA_VERSION} est prise en charge.` }
+  }
+  const history = parseHistory(text)
+  if (!history || !isWellFormed(history)) {
+    return { ok: false, error: 'Cet historique est incomplet ou abîmé : rien n’a été importé.' }
+  }
+  return { ok: true, history }
+}
+
+function isWellFormed(history: History): boolean {
+  const levelsOk = (levels: unknown) =>
+    typeof levels === 'object' &&
+    levels !== null &&
+    EXERCISE_ORDER.every((e) => typeof (levels as Record<string, unknown>)[e] === 'number')
+  if (history.startLevels !== null && (!levelsOk(history.startLevels.levels) || typeof history.startLevels.at !== 'string')) {
+    return false
+  }
+  const sessionsOk = history.sessions.every(
+    (s) =>
+      typeof s === 'object' &&
+      s !== null &&
+      typeof s.id === 'string' &&
+      typeof s.startedAt === 'string' &&
+      typeof s.durationMs === 'number' &&
+      (s.status === 'completed' || s.status === 'abandoned') &&
+      levelsOk(s.levels) &&
+      typeof s.feelings === 'object' &&
+      s.feelings !== null,
+  )
+  const changesOk = history.levelChanges.every(
+    (c) =>
+      typeof c === 'object' &&
+      c !== null &&
+      EXERCISE_ORDER.includes(c.exercise) &&
+      typeof c.to === 'number' &&
+      typeof c.at === 'string',
+  )
+  return sessionsOk && changesOk
+}

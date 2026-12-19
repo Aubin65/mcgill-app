@@ -645,3 +645,45 @@ button.exercise-link {
 .level-chart figcaption .detail {
   text-align: right;
 }
+
+.card > button.secondary {
+  width: 100%;
+  margin-top: 0.5rem;
+}
+
+.file-button {
+  display: block;
+  margin-top: 0.5rem;
+  padding: 0.85rem;
+  border: 1px solid #334155;
+  border-radius: 0.75rem;
+  text-align: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.file-button input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.confirm-box {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid #ef4444;
+  border-radius: 0.75rem;
+}
+
+.confirm-box p {
+  margin: 0 0 0.5rem;
+}
+
+.card .error {
+  color: #f97316;
+}
+
+.card .success {
+  color: #22c55e;
+}
