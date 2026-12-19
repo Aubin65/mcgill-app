@@ -49,6 +49,7 @@ export function SessionScreen({ settings, signals, wakeLock, onExit }: Props) {
     [settings, signals],
   )
   const view = useSessionView(runner)
+  const [confirmingAbandon, setConfirmingAbandon] = useState(false)
 
   // L'écran reste allumé pendant toute la séance.
   useEffect(() => {
@@ -62,15 +63,43 @@ export function SessionScreen({ settings, signals, wakeLock, onExit }: Props) {
   }, [runner, wakeLock])
 
   useEffect(() => {
-    if (view.status === 'finished') void wakeLock.release()
+    if (view.status === 'finished' || view.status === 'abandoned') void wakeLock.release()
   }, [view.status, wakeLock])
+
+  function pause() {
+    runner.pause()
+    window.speechSynthesis?.cancel()
+  }
+
+  function abandon() {
+    runner.abandon()
+    window.speechSynthesis?.cancel()
+    setConfirmingAbandon(false)
+  }
 
   if (view.status === 'finished') {
     return (
       <main class="session finished">
         <p class="phase">Séance terminée</p>
         <p class="big">Bravo !</p>
-        <p class="detail">Durée : {formatClock(view.totalMs)}</p>
+        <p class="detail">Durée : {formatClock(view.elapsedMs)}</p>
+        <button class="primary" onClick={onExit}>
+          Retour à l'accueil
+        </button>
+      </main>
+    )
+  }
+
+  if (view.status === 'abandoned') {
+    return (
+      <main class="session finished">
+        <p class="phase">Séance abandonnée</p>
+        {view.position ? (
+          <p class="stopped-at">
+            Arrêtée à : {describe(view.position)}, répétition {view.position.rep} / {view.position.totalReps}
+          </p>
+        ) : null}
+        <p class="detail">Durée : {formatClock(view.elapsedMs)}</p>
         <button class="primary" onClick={onExit}>
           Retour à l'accueil
         </button>
@@ -79,17 +108,18 @@ export function SessionScreen({ settings, signals, wakeLock, onExit }: Props) {
   }
 
   const { phase, position, next } = view
+  const paused = view.status === 'paused'
   const seconds = Math.ceil(view.remainingMs / 1000)
   const progress = view.totalMs > 0 ? view.elapsedMs / view.totalMs : 0
 
   return (
-    <main class={`session phase-${phase ?? 'none'}`}>
+    <main class={`session phase-${phase ?? 'none'}${paused ? ' paused' : ''}`}>
       <div class="progress" aria-hidden="true">
         <div style={{ width: `${Math.round(progress * 100)}%` }} />
       </div>
       {position ? (
         <>
-          <p class="phase">{phase ? PHASE_LABELS[phase] : ''}</p>
+          <p class="phase">{paused ? 'En pause' : phase ? PHASE_LABELS[phase] : ''}</p>
           <h1 class="exercise">{describe(position)}</h1>
           <p class="countdown" aria-live="off">
             {seconds}
@@ -107,6 +137,36 @@ export function SessionScreen({ settings, signals, wakeLock, onExit }: Props) {
       <p class="elapsed">
         {formatClock(view.elapsedMs)} / {formatClock(view.totalMs)}
       </p>
+
+      {confirmingAbandon ? (
+        <div class="controls confirm">
+          <p>Abandonner la séance ?</p>
+          <button class="danger" onClick={abandon}>
+            Oui, abandonner
+          </button>
+          <button class="secondary" onClick={() => setConfirmingAbandon(false)}>
+            Continuer la séance
+          </button>
+        </div>
+      ) : (
+        <div class="controls">
+          {paused ? (
+            <button class="control primary" onClick={() => runner.resume()}>
+              Reprendre
+            </button>
+          ) : (
+            <button class="control secondary" onClick={pause}>
+              Pause
+            </button>
+          )}
+          <button class="control secondary" onClick={() => runner.skip()}>
+            Passer
+          </button>
+          <button class="control secondary" onClick={() => setConfirmingAbandon(true)}>
+            Abandonner
+          </button>
+        </div>
+      )}
     </main>
   )
 }
