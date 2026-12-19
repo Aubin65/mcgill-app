@@ -1,9 +1,12 @@
+import type { ComponentChildren } from 'preact'
 import { HOLD_SECONDS_MAX, HOLD_SECONDS_MIN, type DevicePreferences } from '../core/preferences.ts'
 
 interface Props {
   preferences: DevicePreferences
   onChange: (preferences: DevicePreferences) => void
   onBack: () => void
+  /** Cartes supplémentaires (sauvegarde, synchronisation). */
+  children?: ComponentChildren
 }
 
 function Toggle({ label, detail, checked, onToggle }: { label: string; detail?: string; checked: boolean; onToggle: (v: boolean) => void }) {
@@ -19,7 +22,7 @@ function Toggle({ label, detail, checked, onToggle }: { label: string; detail?: 
 }
 
 /** Préférences propres à ce téléphone. */
-export function SettingsScreen({ preferences, onChange, onBack }: Props) {
+export function SettingsScreen({ preferences, onChange, onBack, children }: Props) {
   const set = <K extends keyof DevicePreferences>(key: K, value: DevicePreferences[K]) =>
     onChange({ ...preferences, [key]: value })
 
@@ -96,6 +99,7 @@ export function SettingsScreen({ preferences, onChange, onBack }: Props) {
         </div>
         <p class="hint">McGill recommande des maintiens courts, autour de 10 s. Le plan d'évolution ne change jamais cette durée.</p>
       </section>
+      {children}
     </main>
   )
 }

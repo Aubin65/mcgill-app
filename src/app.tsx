@@ -27,6 +27,7 @@ import { acceptProposal, progress, type Proposal } from './core/progression.ts'
 import { ProposalsCard } from './ui/ProposalsCard.tsx'
 import { ProgressLine } from './ui/ProgressLine.tsx'
 import { ExerciseSheet } from './ui/ExerciseSheet.tsx'
+import { BackupCard } from './ui/BackupCard.tsx'
 import './app.css'
 
 type Screen = 'home' | 'session' | 'settings' | 'levels' | 'history' | ExerciseId
@@ -146,7 +147,11 @@ export function App() {
   }
 
   if (screen === 'settings') {
-    return <SettingsScreen preferences={preferences} onChange={updatePreferences} onBack={() => setScreen('home')} />
+    return (
+      <SettingsScreen preferences={preferences} onChange={updatePreferences} onBack={() => setScreen('home')}>
+        <BackupCard history={history} onImport={(imported) => updateHistory(() => imported)} />
+      </SettingsScreen>
+    )
   }
 
   return (
