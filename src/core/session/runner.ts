@@ -4,7 +4,7 @@ import type { Cancel, Clock, Signals } from '../ports.ts'
 import { planDuration, type Position, type Step } from './plan.ts'
 
 export type SessionStatus = 'ready' | 'running' | 'paused' | 'finished' | 'abandoned'
-export type Phase = 'transition' | 'hold' | 'rest'
+export type Phase = 'warmup' | 'transition' | 'hold' | 'rest'
 
 /** Ce que l'écran de séance doit afficher à un instant donné. */
 export interface SessionView {
@@ -45,7 +45,8 @@ export const END_ANNOUNCEMENT = 'Séance terminée. Bravo !'
 const HOLD_START_VIBRATION = [200]
 const HOLD_END_VIBRATION = [100, 100, 100]
 
-function positionOf(step: Step): Position {
+function positionOf(step: Step): Position | null {
+  if (step.kind === 'warmup') return null
   return step.kind === 'hold' ? step.position : step.upcoming
 }
 
@@ -96,7 +97,7 @@ export function createSessionRunner(steps: Step[], clock: Clock, signals: Signal
         signals.say(step.announce)
       }
     }
-    if (step.kind !== 'hold') {
+    if (step.kind === 'transition' || step.kind === 'rest') {
       // Compte à rebours sonore 3-2-1 sur les dernières secondes avant le maintien.
       for (let k = COUNTDOWN_BEEPS; k >= 1; k--) {
         const at = step.durationMs - k * 1000
@@ -124,7 +125,7 @@ export function createSessionRunner(steps: Step[], clock: Clock, signals: Signal
   function leaveStep() {
     const step = steps[index]
     elapsedBeforeStep += timeInStep()
-    if (step.kind === 'hold') {
+    if (step.kind === 'hold' || step.kind === 'warmup') {
       signals.beep('end')
       signals.vibrate(HOLD_END_VIBRATION)
     }
@@ -217,7 +218,7 @@ export function createSessionRunner(steps: Step[], clock: Clock, signals: Signal
         status,
         phase: step.kind,
         position: positionOf(step),
-        next: step.kind === 'hold' ? nextHoldAfter(steps, index) : step.upcoming,
+        next: step.kind === 'hold' || step.kind === 'warmup' ? nextHoldAfter(steps, index) : step.upcoming,
         remainingMs: step.durationMs - inStep,
         stepDurationMs: step.durationMs,
         elapsedMs: elapsedBeforeStep + inStep,

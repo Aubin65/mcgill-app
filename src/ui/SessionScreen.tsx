@@ -4,8 +4,11 @@ import type { ScreenWakeLock } from '../adapters/wakeLock.ts'
 import type { WebSignals } from '../adapters/webSignals.ts'
 import { buildSessionPlan, EXERCISE_NAMES, SIDE_NAMES, type Position, type SessionSettings } from '../core/session/plan.ts'
 import { createSessionRunner, type Phase, type SessionView } from '../core/session/runner.ts'
+import type { DevicePreferences } from '../core/preferences.ts'
+import { createSignalMixer } from '../core/signalMixer.ts'
 
 const PHASE_LABELS: Record<Phase, string> = {
+  warmup: 'Échauffement',
   transition: 'Mise en place',
   hold: 'Maintien',
   rest: 'Repos',
@@ -38,18 +41,29 @@ function useSessionView(runner: { view(): SessionView; onChange(l: () => void): 
 
 interface Props {
   settings: SessionSettings
+  preferences: DevicePreferences
   signals: WebSignals
   wakeLock: ScreenWakeLock
   onExit: () => void
 }
 
-export function SessionScreen({ settings, signals, wakeLock, onExit }: Props) {
+export function SessionScreen({ settings, preferences, signals, wakeLock, onExit }: Props) {
+  // Le mélangeur applique les préférences et la sourdine de séance.
+  const mixer = useMemo(() => createSignalMixer(signals, preferences), [signals, preferences])
   const runner = useMemo(
-    () => createSessionRunner(buildSessionPlan(settings), browserClock, signals),
-    [settings, signals],
+    () => createSessionRunner(buildSessionPlan(settings), browserClock, mixer),
+    [settings, mixer],
   )
   const view = useSessionView(runner)
   const [confirmingAbandon, setConfirmingAbandon] = useState(false)
+  const [muted, setMuted] = useState(false)
+
+  function toggleMute() {
+    const next = !muted
+    mixer.setMuted(next)
+    if (next) window.speechSynthesis?.cancel()
+    setMuted(next)
+  }
 
   // L'écran reste allumé pendant toute la séance.
   useEffect(() => {
@@ -117,6 +131,19 @@ export function SessionScreen({ settings, signals, wakeLock, onExit }: Props) {
       <div class="progress" aria-hidden="true">
         <div style={{ width: `${Math.round(progress * 100)}%` }} />
       </div>
+      <button class={`mute${muted ? ' on' : ''}`} onClick={toggleMute} aria-pressed={muted}>
+        {muted ? 'Son coupé' : 'Couper le son'}
+      </button>
+      {phase === 'warmup' ? (
+        <>
+          <p class="phase">{paused ? 'En pause' : PHASE_LABELS.warmup}</p>
+          <h1 class="exercise">Cat-camel</h1>
+          <p class="countdown" aria-live="off">
+            {seconds}
+          </p>
+          <p class="next">5 à 8 cycles lents : dos rond, puis dos creux, sans forcer.</p>
+        </>
+      ) : null}
       {position ? (
         <>
           <p class="phase">{paused ? 'En pause' : phase ? PHASE_LABELS[phase] : ''}</p>

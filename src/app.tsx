@@ -1,18 +1,27 @@
 import { useMemo, useState } from 'preact/hooks'
+import { localStore } from './adapters/localStore.ts'
 import { createScreenWakeLock } from './adapters/wakeLock.ts'
 import { createWebSignals } from './adapters/webSignals.ts'
-import { DEFAULT_SESSION_SETTINGS, EXERCISE_NAMES, HAS_SIDES } from './core/session/plan.ts'
+import { loadPreferences, savePreferences, sessionSettingsFrom, type DevicePreferences } from './core/preferences.ts'
+import { EXERCISE_NAMES, HAS_SIDES } from './core/session/plan.ts'
 import { SessionScreen } from './ui/SessionScreen.tsx'
+import { SettingsScreen } from './ui/SettingsScreen.tsx'
 import { SignalTestCard } from './ui/SignalTestCard.tsx'
 import './app.css'
 
-type Screen = 'home' | 'session'
+type Screen = 'home' | 'session' | 'settings'
 
 export function App() {
   const signals = useMemo(() => createWebSignals(), [])
   const wakeLock = useMemo(() => createScreenWakeLock(), [])
   const [screen, setScreen] = useState<Screen>('home')
-  const settings = DEFAULT_SESSION_SETTINGS
+  const [preferences, setPreferences] = useState<DevicePreferences>(() => loadPreferences(localStore))
+  const settings = useMemo(() => sessionSettingsFrom(preferences), [preferences])
+
+  function updatePreferences(next: DevicePreferences) {
+    savePreferences(localStore, next)
+    setPreferences(next)
+  }
 
   async function startSession() {
     // Le tap de démarrage déverrouille le son et la voix (obligatoire sur iPhone).
@@ -22,20 +31,41 @@ export function App() {
 
   if (screen === 'session') {
     return (
-      <SessionScreen settings={settings} signals={signals} wakeLock={wakeLock} onExit={() => setScreen('home')} />
+      <SessionScreen
+        settings={settings}
+        preferences={preferences}
+        signals={signals}
+        wakeLock={wakeLock}
+        onExit={() => setScreen('home')}
+      />
     )
+  }
+
+  if (screen === 'settings') {
+    return <SettingsScreen preferences={preferences} onChange={updatePreferences} onBack={() => setScreen('home')} />
   }
 
   return (
     <main>
-      <header>
-        <h1>McGill Big Three</h1>
-        <p class="subtitle">Curl-up · Side plank · Bird-dog</p>
+      <header class="with-actions">
+        <div>
+          <h1>McGill Big Three</h1>
+          <p class="subtitle">Curl-up · Side plank · Bird-dog</p>
+        </div>
+        <button class="link" onClick={() => setScreen('settings')}>
+          Réglages
+        </button>
       </header>
 
       <section class="card">
         <h2>Séance du jour</h2>
         <ul class="plan">
+          {settings.warmup ? (
+            <li>
+              <span>Échauffement Cat-camel</span>
+              <span class="detail">{settings.warmupMs / 1000} s</span>
+            </li>
+          ) : null}
           {settings.exercises.map(({ exercise, reps }) => (
             <li key={exercise}>
               <span>{EXERCISE_NAMES[exercise]}</span>
