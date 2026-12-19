@@ -476,3 +476,38 @@ button.feeling.chosen.feeling-dur { background: #f97316; border-color: #f97316; 
 .feeling-tag.feeling-facile { color: #22c55e; }
 .feeling-tag.feeling-ok { color: #38bdf8; }
 .feeling-tag.feeling-dur { color: #f97316; }
+
+.progress-line {
+  display: block;
+  color: #64748b;
+  font-size: 0.8rem;
+}
+
+.proposals {
+  border: 1px solid #22c55e;
+}
+
+.proposal + .proposal {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #334155;
+}
+
+.proposal p {
+  margin: 0 0 0.5rem;
+}
+
+.proposal .detail {
+  display: block;
+  margin-top: 0.2rem;
+}
+
+.proposal-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.proposal-actions button {
+  flex: 1;
+  margin: 0;
+}
