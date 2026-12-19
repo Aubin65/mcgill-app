@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'preact/hooks'
+import { useEffect, useState } from 'preact/hooks'
 import { browserClock } from '../adapters/browserClock.ts'
 import type { ScreenWakeLock } from '../adapters/wakeLock.ts'
 import type { WebSignals } from '../adapters/webSignals.ts'
@@ -6,6 +6,9 @@ import { buildSessionPlan, EXERCISE_NAMES, SIDE_NAMES, type Position, type Sessi
 import { createSessionRunner, type Phase, type SessionView } from '../core/session/runner.ts'
 import type { DevicePreferences } from '../core/preferences.ts'
 import { createSignalMixer } from '../core/signalMixer.ts'
+import { completedExercises, type Feeling } from '../core/history.ts'
+import type { ExerciseId } from '../core/session/plan.ts'
+import { FeelingsPanel } from './FeelingsPanel.tsx'
 
 const PHASE_LABELS: Record<Phase, string> = {
   warmup: 'Échauffement',
@@ -44,16 +47,17 @@ interface Props {
   preferences: DevicePreferences
   signals: WebSignals
   wakeLock: ScreenWakeLock
+  /** Appelé une fois, à la fin (terminée ou abandonnée) ; renvoie l'identifiant de la séance enregistrée. */
+  onEnded: (view: SessionView) => string
+  onRate: (sessionId: string, exercise: ExerciseId, feeling: Feeling) => void
   onExit: () => void
 }
 
-export function SessionScreen({ settings, preferences, signals, wakeLock, onExit }: Props) {
+export function SessionScreen({ settings, preferences, signals, wakeLock, onEnded, onRate, onExit }: Props) {
   // Le mélangeur applique les préférences et la sourdine de séance.
-  const mixer = useMemo(() => createSignalMixer(signals, preferences), [signals, preferences])
-  const runner = useMemo(
-    () => createSessionRunner(buildSessionPlan(settings), browserClock, mixer),
-    [settings, mixer],
-  )
+  // Figés pour toute la durée de l'écran : enregistrer la séance ou un ressenti ne doit pas la relancer.
+  const [mixer] = useState(() => createSignalMixer(signals, preferences))
+  const [runner] = useState(() => createSessionRunner(buildSessionPlan(settings), browserClock, mixer))
   const view = useSessionView(runner)
   const [confirmingAbandon, setConfirmingAbandon] = useState(false)
   const [muted, setMuted] = useState(false)
@@ -80,6 +84,17 @@ export function SessionScreen({ settings, preferences, signals, wakeLock, onExit
     if (view.status === 'finished' || view.status === 'abandoned') void wakeLock.release()
   }, [view.status, wakeLock])
 
+  // Enregistre la séance dès qu'elle se termine, avant même le ressenti.
+  const [sessionId, setSessionId] = useState<string | null>(null)
+  const ended = view.status === 'finished' || view.status === 'abandoned'
+  useEffect(() => {
+    if (ended && sessionId === null) setSessionId(onEnded(view))
+  }, [ended, sessionId, onEnded, view])
+
+  const rate = (exercise: ExerciseId, feeling: Feeling) => {
+    if (sessionId) onRate(sessionId, exercise, feeling)
+  }
+
   function pause() {
     runner.pause()
     window.speechSynthesis?.cancel()
@@ -97,6 +112,7 @@ export function SessionScreen({ settings, preferences, signals, wakeLock, onExit
         <p class="phase">Séance terminée</p>
         <p class="big">Bravo !</p>
         <p class="detail">Durée : {formatClock(view.elapsedMs)}</p>
+        <FeelingsPanel exercises={completedExercises({ status: 'completed', reached: null })} onRate={rate} />
         <button class="primary" onClick={onExit}>
           Retour à l'accueil
         </button>
@@ -114,6 +130,7 @@ export function SessionScreen({ settings, preferences, signals, wakeLock, onExit
           </p>
         ) : null}
         <p class="detail">Durée : {formatClock(view.elapsedMs)}</p>
+        <FeelingsPanel exercises={completedExercises({ status: 'abandoned', reached: view.position })} onRate={rate} />
         <button class="primary" onClick={onExit}>
           Retour à l'accueil
         </button>

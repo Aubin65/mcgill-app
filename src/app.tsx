@@ -4,30 +4,73 @@ import { createScreenWakeLock } from './adapters/wakeLock.ts'
 import { createWebSignals } from './adapters/webSignals.ts'
 import { loadPreferences, savePreferences, sessionSettingsFrom, type DevicePreferences } from './core/preferences.ts'
 import { levelOf, sessionExercises, SUGGESTED_START_LEVELS, type Levels } from './core/catalog.ts'
-import { loadLevels, saveLevels } from './core/levels.ts'
-import { EXERCISE_NAMES, HAS_SIDES } from './core/session/plan.ts'
+import {
+  changeLevels,
+  chooseStartLevels,
+  currentLevels,
+  loadHistory,
+  rateExercise,
+  recordSession,
+  saveHistory,
+  type Feeling,
+  type History,
+} from './core/history.ts'
+import { EXERCISE_NAMES, HAS_SIDES, type ExerciseId } from './core/session/plan.ts'
+import type { SessionView } from './core/session/runner.ts'
+import { HistoryScreen } from './ui/HistoryScreen.tsx'
 import { LevelsScreen } from './ui/LevelsScreen.tsx'
 import { SessionScreen } from './ui/SessionScreen.tsx'
 import { SettingsScreen } from './ui/SettingsScreen.tsx'
 import { SignalTestCard } from './ui/SignalTestCard.tsx'
 import './app.css'
 
-type Screen = 'home' | 'session' | 'settings' | 'levels'
+type Screen = 'home' | 'session' | 'settings' | 'levels' | 'history'
+
+/** Niveaux enregistrés par la toute première version, avant l'historique. */
+function legacyLevels(): Levels | null {
+  try {
+    const raw = localStore.get('mcgill.levels.v1')
+    const value = raw ? (JSON.parse(raw) as Partial<Levels>) : null
+    if (!value) return null
+    const { 'curl-up': c, 'side-plank': s, 'bird-dog': b } = value
+    return typeof c === 'number' && typeof s === 'number' && typeof b === 'number'
+      ? { 'curl-up': c, 'side-plank': s, 'bird-dog': b }
+      : null
+  } catch {
+    return null
+  }
+}
+
+function initialHistory(): History {
+  const history = loadHistory(localStore)
+  const legacy = history.startLevels ? null : legacyLevels()
+  return legacy ? chooseStartLevels(history, legacy, new Date()) : history
+}
 
 export function App() {
   const signals = useMemo(() => createWebSignals(), [])
   const wakeLock = useMemo(() => createScreenWakeLock(), [])
   const [screen, setScreen] = useState<Screen>('home')
   const [preferences, setPreferences] = useState<DevicePreferences>(() => loadPreferences(localStore))
-  const [levels, setLevels] = useState<Levels | null>(() => loadLevels(localStore))
+  const [history, setHistory] = useState<History>(initialHistory)
+  const [sessionStartedAt, setSessionStartedAt] = useState(() => new Date())
+  const levels = useMemo(() => currentLevels(history), [history])
   const settings = useMemo(
     () => ({ ...sessionSettingsFrom(preferences), exercises: sessionExercises(levels ?? SUGGESTED_START_LEVELS) }),
     [preferences, levels],
   )
 
-  function updateLevels(next: Levels) {
-    saveLevels(localStore, next)
-    setLevels(loadLevels(localStore) ?? next)
+  /** Applique un changement à l'historique et l'enregistre sur le téléphone. */
+  function updateHistory(change: (h: History) => History) {
+    setHistory((previous) => {
+      const next = change(previous)
+      saveHistory(localStore, next)
+      return next
+    })
+  }
+
+  function saveLevels(next: Levels) {
+    updateHistory((h) => (currentLevels(h) ? changeLevels(h, next, new Date(), 'manual') : chooseStartLevels(h, next, new Date())))
     setScreen('home')
   }
 
@@ -39,25 +82,39 @@ export function App() {
   async function startSession() {
     // Le tap de démarrage déverrouille le son et la voix (obligatoire sur iPhone).
     await signals.unlock()
+    setSessionStartedAt(new Date())
     setScreen('session')
   }
 
   // Premier lancement : choix du niveau de départ de chaque exercice.
   if (!levels) {
-    return <LevelsScreen initial={SUGGESTED_START_LEVELS} firstLaunch onSave={updateLevels} />
+    return <LevelsScreen initial={SUGGESTED_START_LEVELS} firstLaunch onSave={saveLevels} />
   }
 
   if (screen === 'levels') {
-    return <LevelsScreen initial={levels} firstLaunch={false} onSave={updateLevels} onBack={() => setScreen('home')} />
+    return <LevelsScreen initial={levels} firstLaunch={false} onSave={saveLevels} onBack={() => setScreen('home')} />
+  }
+
+  if (screen === 'history') {
+    return <HistoryScreen history={history} onBack={() => setScreen('home')} />
   }
 
   if (screen === 'session') {
+    const sessionLevels = levels
     return (
       <SessionScreen
         settings={settings}
         preferences={preferences}
         signals={signals}
         wakeLock={wakeLock}
+        onEnded={(view: SessionView) => {
+          const id = crypto.randomUUID()
+          updateHistory((h) => recordSession(h, { id, startedAt: sessionStartedAt, levels: sessionLevels, view }))
+          return id
+        }}
+        onRate={(id: string, exercise: ExerciseId, feeling: Feeling) =>
+          updateHistory((h) => rateExercise(h, id, exercise, feeling))
+        }
         onExit={() => setScreen('home')}
       />
     )
@@ -106,9 +163,14 @@ export function App() {
           Démarrer
         </button>
         <p class="hint">Pose le téléphone à portée de vue : la séance s'enchaîne toute seule, guidée par la voix.</p>
-        <button class="link" onClick={() => setScreen('levels')}>
-          Changer un niveau
-        </button>
+        <div class="links">
+          <button class="link" onClick={() => setScreen('levels')}>
+            Changer un niveau
+          </button>
+          <button class="link" onClick={() => setScreen('history')}>
+            Historique ({history.sessions.length})
+          </button>
+        </div>
       </section>
 
       <SignalTestCard signals={signals} wakeLock={wakeLock} />
