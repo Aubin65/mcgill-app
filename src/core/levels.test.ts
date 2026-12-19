@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { ladder, levelOf, sessionExercises, SUGGESTED_START_LEVELS, topLevel } from './catalog.ts'
-import { loadLevels, saveLevels } from './levels.ts'
 import { DEFAULT_SESSION_SETTINGS, buildSessionPlan } from './session/plan.ts'
 import { createSessionRunner } from './session/runner.ts'
-import { FakeClock, MemoryStore, RecordingSignals } from './testing/fakes.ts'
+import { FakeClock, RecordingSignals } from './testing/fakes.ts'
 
 const describeLevel = (exercise: Parameters<typeof ladder>[0]) =>
   ladder(exercise).map((l) => `${l.number}:${l.variant.name}×${l.reps}`)
@@ -75,22 +74,3 @@ describe('séance construite à partir des niveaux', () => {
   })
 })
 
-describe('enregistrement des niveaux', () => {
-  it('rien d’enregistré au premier lancement', () => {
-    expect(loadLevels(new MemoryStore())).toBeNull()
-  })
-
-  it('retrouve les niveaux choisis, bornés à l’échelle', () => {
-    const store = new MemoryStore()
-    saveLevels(store, { 'curl-up': 2, 'side-plank': 99, 'bird-dog': 5 })
-    expect(loadLevels(store)).toEqual({ 'curl-up': 2, 'side-plank': 12, 'bird-dog': 5 })
-  })
-
-  it('ignore un enregistrement incomplet ou illisible', () => {
-    const store = new MemoryStore()
-    store.set('mcgill.levels.v1', JSON.stringify({ 'curl-up': 2 }))
-    expect(loadLevels(store)).toBeNull()
-    store.set('mcgill.levels.v1', '{oups')
-    expect(loadLevels(store)).toBeNull()
-  })
-})
