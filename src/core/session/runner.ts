@@ -3,14 +3,17 @@
 import type { Cancel, Clock, Signals } from '../ports.ts'
 import { planDuration, type Position, type Step } from './plan.ts'
 
-export type SessionStatus = 'ready' | 'running' | 'finished'
+export type SessionStatus = 'ready' | 'running' | 'paused' | 'finished' | 'abandoned'
 export type Phase = 'transition' | 'hold' | 'rest'
 
 /** Ce que l'écran de séance doit afficher à un instant donné. */
 export interface SessionView {
   status: SessionStatus
   phase: Phase | null
-  /** La répétition en cours (maintien) ou celle qui arrive (repos, transition). */
+  /**
+   * La répétition en cours (maintien) ou celle qui arrive (repos, transition).
+   * Après un abandon : l'endroit où la séance s'est arrêtée.
+   */
   position: Position | null
   /** Ce qui suit le maintien en cours, ou la répétition attendue pendant un repos ou une transition. */
   next: Position | null
@@ -22,6 +25,14 @@ export interface SessionView {
 
 export interface SessionRunner {
   start(): void
+  /** Fige le chrono et les signaux. */
+  pause(): void
+  /** Reprend exactement où la pause a figé la séance. */
+  resume(): void
+  /** Termine l'étape en cours tout de suite et démarre la suivante (reprend aussi après une pause). */
+  skip(): void
+  /** Arrête la séance pour de bon, en gardant l'endroit atteint. */
+  abandon(): void
   view(): SessionView
   /** Prévient à chaque changement d'étape ou de statut. Renvoie la désinscription. */
   onChange(listener: () => void): () => void
@@ -53,6 +64,8 @@ export function createSessionRunner(steps: Step[], clock: Clock, signals: Signal
   let status: SessionStatus = 'ready'
   let index = -1
   let stepStartedAt = 0
+  /** Temps passé dans l'étape en cours au moment de la pause. */
+  let pausedInStep = 0
   let elapsedBeforeStep = 0
   let pending: Cancel[] = []
 
@@ -63,18 +76,37 @@ export function createSessionRunner(steps: Step[], clock: Clock, signals: Signal
     pending = []
   }
 
-  function scheduleStepSignals(step: Step) {
-    if (step.kind === 'hold') {
-      signals.beep('start')
-      signals.vibrate(HOLD_START_VIBRATION)
-      return
+  function timeInStep(): number {
+    const step = steps[index]
+    if (!step) return 0
+    const raw = status === 'paused' ? pausedInStep : clock.now() - stepStartedAt
+    return Math.min(step.durationMs, Math.max(0, raw))
+  }
+
+  /**
+   * Programme les signaux de l'étape et sa fin, à partir de `offset` ms dans l'étape.
+   * Les signaux d'entrée (annonce, bip de début) ne sont émis qu'à l'entrée (offset 0).
+   */
+  function scheduleStep(step: Step, offset: number) {
+    if (offset === 0) {
+      if (step.kind === 'hold') {
+        signals.beep('start')
+        signals.vibrate(HOLD_START_VIBRATION)
+      } else if (step.announce) {
+        signals.say(step.announce)
+      }
     }
-    if (step.announce) signals.say(step.announce)
-    // Compte à rebours sonore 3-2-1 sur les dernières secondes avant le maintien.
-    for (let k = COUNTDOWN_BEEPS; k >= 1; k--) {
-      const at = step.durationMs - k * 1000
-      if (at >= 0) pending.push(clock.schedule(at, () => signals.beep('countdown')))
+    if (step.kind !== 'hold') {
+      // Compte à rebours sonore 3-2-1 sur les dernières secondes avant le maintien.
+      for (let k = COUNTDOWN_BEEPS; k >= 1; k--) {
+        const at = step.durationMs - k * 1000
+        // À l'entrée (offset 0), tous les bips sont à venir ; après une pause, seuls ceux
+        // strictement après le point de reprise (un bip pile à l'instant de la pause a déjà sonné).
+        const upcoming = offset === 0 ? at >= 0 : at > offset
+        if (upcoming) pending.push(clock.schedule(at - offset, () => signals.beep('countdown')))
+      }
     }
+    pending.push(clock.schedule(step.durationMs - offset, () => leaveStep()))
   }
 
   function enterStep(i: number) {
@@ -84,20 +116,19 @@ export function createSessionRunner(steps: Step[], clock: Clock, signals: Signal
       finish()
       return
     }
-    const step = steps[i]
     stepStartedAt = clock.now()
-    scheduleStepSignals(step)
-    pending.push(clock.schedule(step.durationMs, () => leaveStep()))
+    scheduleStep(steps[i], 0)
     notify()
   }
 
   function leaveStep() {
     const step = steps[index]
-    elapsedBeforeStep += step.durationMs
+    elapsedBeforeStep += timeInStep()
     if (step.kind === 'hold') {
       signals.beep('end')
       signals.vibrate(HOLD_END_VIBRATION)
     }
+    status = 'running'
     enterStep(index + 1)
   }
 
@@ -106,6 +137,8 @@ export function createSessionRunner(steps: Step[], clock: Clock, signals: Signal
     signals.say(END_ANNOUNCEMENT)
     notify()
   }
+
+  const isActive = () => status === 'running' || status === 'paused'
 
   return {
     start() {
@@ -118,9 +151,56 @@ export function createSessionRunner(steps: Step[], clock: Clock, signals: Signal
       enterStep(0)
     },
 
+    pause() {
+      if (status !== 'running') return
+      pausedInStep = timeInStep()
+      cancelPending()
+      status = 'paused'
+      notify()
+    },
+
+    resume() {
+      if (status !== 'paused') return
+      status = 'running'
+      stepStartedAt = clock.now() - pausedInStep
+      scheduleStep(steps[index], pausedInStep)
+      notify()
+    },
+
+    skip() {
+      if (!isActive()) return
+      if (status === 'paused') {
+        // Le temps passé avant la pause compte, puis l'étape se termine maintenant.
+        status = 'running'
+        stepStartedAt = clock.now() - pausedInStep
+      }
+      cancelPending()
+      leaveStep()
+    },
+
+    abandon() {
+      if (!isActive()) return
+      elapsedBeforeStep += timeInStep()
+      cancelPending()
+      status = 'abandoned'
+      notify()
+    },
+
     view() {
-      const step = status === 'running' ? steps[index] : undefined
-      if (!step) {
+      const step = steps[index]
+      if (status === 'abandoned' && step) {
+        return {
+          status,
+          phase: step.kind,
+          position: positionOf(step),
+          next: null,
+          remainingMs: 0,
+          stepDurationMs: step.durationMs,
+          elapsedMs: elapsedBeforeStep,
+          totalMs,
+        }
+      }
+      if (!isActive() || !step) {
         return {
           status,
           phase: null,
@@ -128,11 +208,11 @@ export function createSessionRunner(steps: Step[], clock: Clock, signals: Signal
           next: null,
           remainingMs: 0,
           stepDurationMs: 0,
-          elapsedMs: status === 'finished' ? totalMs : 0,
+          elapsedMs: status === 'finished' ? elapsedBeforeStep : 0,
           totalMs,
         }
       }
-      const inStep = Math.min(step.durationMs, Math.max(0, clock.now() - stepStartedAt))
+      const inStep = timeInStep()
       return {
         status,
         phase: step.kind,
