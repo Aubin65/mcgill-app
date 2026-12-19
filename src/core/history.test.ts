@@ -6,6 +6,7 @@ import {
   completedExercises,
   currentLevels,
   emptyHistory,
+  levelSeries,
   loadHistory,
   parseHistory,
   rateExercise,
@@ -180,5 +181,30 @@ describe('liste et persistance', () => {
     expect(parseHistory(JSON.stringify({ schemaVersion: 2, sessions: [], levelChanges: [] }))).toBeNull()
     expect(parseHistory(JSON.stringify({ schemaVersion: 1 }))).toBeNull()
     expect(loadHistory(new MemoryStore())).toEqual(emptyHistory())
+  })
+})
+
+describe('courbe de niveau', () => {
+  it('part du niveau de départ, suit chaque changement et finit aujourd’hui', () => {
+    let history = started()
+    history = changeLevels(history, { ...LEVELS, 'side-plank': 3 }, day(10), 'accepted')
+    history = changeLevels(history, { ...LEVELS, 'side-plank': 2 }, day(20), 'break')
+    history = changeLevels(history, { ...LEVELS, 'side-plank': 4, 'curl-up': 1 }, day(25), 'manual')
+
+    expect(levelSeries(history, 'side-plank', day(30))).toEqual([
+      { at: '2026-12-01T06:00:00.000Z', level: 2, origin: 'start' },
+      { at: '2026-12-10T07:00:00.000Z', level: 3, origin: 'accepted' },
+      { at: '2026-12-20T07:00:00.000Z', level: 2, origin: 'break' },
+      { at: '2026-12-25T07:00:00.000Z', level: 4, origin: 'manual' },
+      { at: '2026-12-30T07:00:00.000Z', level: 4, origin: null },
+    ])
+    expect(levelSeries(history, 'bird-dog', day(30))).toEqual([
+      { at: '2026-12-01T06:00:00.000Z', level: 5, origin: 'start' },
+      { at: '2026-12-30T07:00:00.000Z', level: 5, origin: null },
+    ])
+  })
+
+  it('vide avant le choix de départ', () => {
+    expect(levelSeries(emptyHistory(), 'curl-up', day(1))).toEqual([])
   })
 })

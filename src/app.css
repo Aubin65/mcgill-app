@@ -592,3 +592,56 @@ button.exercise-link {
   flex: 1;
   margin: 0;
 }
+
+.level-chart {
+  margin: 0;
+}
+
+.level-chart + .level-chart {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #334155;
+}
+
+.level-chart figcaption {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+
+.level-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: manipulation;
+}
+
+.chart-table summary {
+  color: #94a3b8;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.chart-table table {
+  width: 100%;
+  margin-top: 0.4rem;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.chart-table th,
+.chart-table td {
+  padding: 0.25rem 0;
+  text-align: left;
+  border-bottom: 1px solid #334155;
+}
+
+.level-chart figcaption strong {
+  flex-shrink: 0;
+}
+
+.level-chart figcaption .detail {
+  text-align: right;
+}

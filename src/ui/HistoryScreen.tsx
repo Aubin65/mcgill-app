@@ -1,5 +1,6 @@
 import { EXERCISE_ORDER, levelOf } from '../core/catalog.ts'
-import { completedExercises, sessionsNewestFirst, type History } from '../core/history.ts'
+import { completedExercises, levelSeries, sessionsNewestFirst, type History } from '../core/history.ts'
+import { LevelChart } from './LevelChart.tsx'
 import { EXERCISE_NAMES, SIDE_NAMES } from '../core/session/plan.ts'
 import { FEELING_LABELS } from './FeelingsPanel.tsx'
 
@@ -38,6 +39,20 @@ export function HistoryScreen({ history, onBack }: Props) {
             : `${sessions.length} séance${sessions.length > 1 ? 's' : ''}`}
         </p>
       </header>
+
+      {history.startLevels ? (
+        <section class="card">
+          <h2>Niveau dans le temps</h2>
+          {EXERCISE_ORDER.map((exercise) => (
+            <LevelChart
+              key={exercise}
+              exercise={exercise}
+              title={EXERCISE_NAMES[exercise]}
+              points={levelSeries(history, exercise, new Date())}
+            />
+          ))}
+        </section>
+      ) : null}
 
       {sessions.map((session) => {
         const done = completedExercises(session)
