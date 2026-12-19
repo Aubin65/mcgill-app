@@ -687,3 +687,39 @@ button.exercise-link {
 .card .success {
   color: #22c55e;
 }
+
+.field {
+  display: block;
+  margin-top: 0.6rem;
+}
+
+.field span {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.9rem;
+  color: #94a3b8;
+}
+
+.field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.7rem;
+  border: 1px solid #334155;
+  border-radius: 0.6rem;
+  background: #0f172a;
+  color: #e2e8f0;
+  font-size: 1rem;
+}
+
+.sync form button.primary {
+  margin-top: 0.9rem;
+}
+
+.sync-status {
+  margin: 0 0 0.25rem;
+}
+
+.sync-status.status-ok strong { color: #22c55e; }
+.sync-status.status-pending strong { color: #f59e0b; }
+.sync-status.status-conflict strong,
+.sync-status.status-error strong { color: #f97316; }

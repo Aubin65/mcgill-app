@@ -28,6 +28,8 @@ import { ProposalsCard } from './ui/ProposalsCard.tsx'
 import { ProgressLine } from './ui/ProgressLine.tsx'
 import { ExerciseSheet } from './ui/ExerciseSheet.tsx'
 import { BackupCard } from './ui/BackupCard.tsx'
+import { SyncCard } from './ui/SyncCard.tsx'
+import { useSync } from './ui/useSync.ts'
 import './app.css'
 
 type Screen = 'home' | 'session' | 'settings' | 'levels' | 'history' | ExerciseId
@@ -74,6 +76,8 @@ export function App() {
       return next
     })
   }
+
+  const sync = useSync(history, (next) => updateHistory(() => next))
 
   // Propositions et progression, réévaluées à chaque changement de l'historique.
   const progressByExercise = useMemo(() => progress(history, new Date()), [history])
@@ -136,12 +140,17 @@ export function App() {
         onEnded={(view: SessionView) => {
           const id = crypto.randomUUID()
           updateHistory((h) => recordSession(h, { id, startedAt: sessionStartedAt, levels: sessionLevels, view }))
+          sync.requestPush()
           return id
         }}
         onRate={(id: string, exercise: ExerciseId, feeling: Feeling) =>
           updateHistory((h) => rateExercise(h, id, exercise, feeling))
         }
-        onExit={() => setScreen('home')}
+        onExit={() => {
+          // Renvoie l'historique avec les ressentis notés sur l'écran de fin.
+          sync.requestPush()
+          setScreen('home')
+        }}
       />
     )
   }
@@ -149,6 +158,15 @@ export function App() {
   if (screen === 'settings') {
     return (
       <SettingsScreen preferences={preferences} onChange={updatePreferences} onBack={() => setScreen('home')}>
+        <SyncCard
+          config={sync.config}
+          state={sync.state}
+          busy={sync.busy}
+          onSaveConfig={sync.saveConfig}
+          onSyncNow={sync.requestPush}
+          onKeepLocal={sync.keepLocal}
+          onTakeRemote={sync.takeRemote}
+        />
         <BackupCard history={history} onImport={(imported) => updateHistory(() => imported)} />
       </SettingsScreen>
     )
