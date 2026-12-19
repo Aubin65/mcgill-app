@@ -204,3 +204,31 @@ export function setVideoLink(history: History, variantId: string, link: string |
   else delete videoLinks[variantId]
   return { ...history, videoLinks }
 }
+
+// --- Courbe de niveau ---
+
+export interface LevelPoint {
+  /** Date (ISO 8601). */
+  at: string
+  level: number
+  /** Origine du changement ; null pour le point final (aujourd'hui). */
+  origin: LevelChangeOrigin | null
+}
+
+/**
+ * La série en escalier du niveau d'un exercice : le départ, chaque changement de niveau,
+ * puis un point final aujourd'hui au niveau courant. Vide avant le choix de départ.
+ */
+export function levelSeries(history: History, exercise: ExerciseId, now: Date): LevelPoint[] {
+  if (!history.startLevels) return []
+  const points: LevelPoint[] = [
+    { at: history.startLevels.at, level: history.startLevels.levels[exercise], origin: 'start' },
+  ]
+  for (const change of history.levelChanges) {
+    if (change.exercise !== exercise || change.origin === 'start') continue
+    points.push({ at: change.at, level: change.to, origin: change.origin })
+  }
+  const last = points[points.length - 1]
+  if (now.toISOString() > last.at) points.push({ at: now.toISOString(), level: last.level, origin: null })
+  return points
+}
